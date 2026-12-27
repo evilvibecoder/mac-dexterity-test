@@ -1,0 +1,5 @@
+!DexterityMac.spec
+.venv/
+build/
+dist/
+Dexterity_check/
