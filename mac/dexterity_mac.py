@@ -10,6 +10,9 @@ if not getattr(sys, "frozen", False):
 def main():
     if sys.platform != "darwin":
         sys.exit("This is the Mac version. On Windows use Dexterity.exe.")
+    if sys.argv[1:2] == ["--selftest"]:           # used by the build on GitHub
+        from dexmac import selftest
+        sys.exit(selftest.main(Path(sys.argv[2])))
     from dexmac import access, app
     access.stay_awake(False)
     app.make_app(app.prepare())().run()

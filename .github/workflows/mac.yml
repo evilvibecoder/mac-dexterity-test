@@ -1,0 +1,63 @@
+# Builds the Mac app on GitHub's Macs, with Python and everything else inside.
+# In the repository this file is .github/workflows/mac.yml
+name: Mac app
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, name: AppleSilicon}
+          - {os: macos-15-intel, name: Intel}
+          - {os: macos-26, name: test-on-26}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      DEX_MIN_MACOS: "14.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r mac/requirements-mac.txt pyinstaller
+      - name: Try the source
+        run: python mac/dexterity_mac.py --selftest "$PWD/out/source"
+        timeout-minutes: 4
+      - name: Read the game pictures with Apple's reader
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python -c "import sys, runpy; sys.path[:0] = ['mac', '.']; from dexmac import layer; layer.install(); sys.argv = ['tests/test_angler.py']; runpy.run_path(sys.argv[0], run_name='__main__')" 2>&1 | tee out/angler.txt
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: cd mac && python -m PyInstaller --noconfirm --clean DexterityMac.spec
+        timeout-minutes: 8
+      - name: Try the app
+        if: ${{ !cancelled() }}
+        run: mac/dist/Dexterity.app/Contents/MacOS/Dexterity --selftest "$PWD/out/app"
+        timeout-minutes: 4
+      - name: Check its signature
+        run: codesign --verify --deep --strict --verbose=2 mac/dist/Dexterity.app
+      - name: Pack
+        run: |
+          mkdir -p "pack/Dexterity Mac"
+          ditto mac/dist/Dexterity.app "pack/Dexterity Mac/Dexterity.app"
+          cp mac/README_MAC.txt LICENSE.txt LICENSE-autofisch.txt "pack/Dexterity Mac/"
+          ditto -c -k --keepParent "pack/Dexterity Mac" "Dexterity-Mac-${{ matrix.name }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dexterity-Mac-${{ matrix.name }}
+          path: Dexterity-Mac-*.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.name }}
+          path: |
+            out
+            !out/**/home

@@ -266,6 +266,7 @@ def fisch():
 @test
 def files_and_app():
     fm = fisch()
+    eq(fm.VERSION, app.VERSION)
     assert fm.IS_WIN and ROOT not in fm.SETTINGS.parents and ROOT not in fm.DEBUG_DIR.parents
     eq({fm.SETTINGS.parent, fm.UI_FILE.parent, fm.CUSTOM_DIR.parent}, {fm.BASE_DIR})
     assert any((d / "fish_mask.png").exists() for d in fm.ASSET_DIRS)

@@ -1,5 +1,5 @@
-Dexterity for Mac  -  first test version
-========================================
+Dexterity for Mac v1  -  first test version
+===========================================
 
 This has NOT run on a real Mac yet. You are the first one to try it, so expect things to go wrong.
 You need macOS 12.3 or newer (13 or newer is better), the Roblox app, and about 15 minutes.

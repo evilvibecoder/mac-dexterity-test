@@ -1,11 +1,12 @@
 # PyInstaller recipe, used by Build_App.sh on a Mac.
+import os
 import re
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
 HERE = Path(SPECPATH)
 ROOT = HERE.parent
-VERSION = re.search(r'^VERSION = "(.+)"', (ROOT / 'fisch_macro.py').read_text(encoding='utf-8'), re.M).group(1)
+VERSION = re.search(r'^VERSION = "(.+?)"', (HERE / 'dexmac' / 'app.py').read_text(encoding='utf-8'), re.M).group(1)
 
 datas = [(str(ROOT / 'LICENSE-autofisch.txt'), '.'), (str(ROOT / 'LICENSE.txt'), '.'), (str(ROOT / 'assets'), 'assets')]
 ctk_datas, binaries, hidden = collect_all('customtkinter')
@@ -27,5 +28,5 @@ app = BUNDLE(
     name='Dexterity.app',
     bundle_identifier='com.elderclock.dexterity.mac',
     version=VERSION,
-    info_plist={'NSHighResolutionCapable': True, 'LSMinimumSystemVersion': '12.3'},
+    info_plist={'NSHighResolutionCapable': True, 'LSMinimumSystemVersion': os.environ.get('DEX_MIN_MACOS', '12.3')},
 )

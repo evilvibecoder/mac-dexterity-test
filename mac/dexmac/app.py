@@ -1,10 +1,12 @@
 """The normal Dexterity window with the few things that differ on a Mac."""
 import subprocess
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
 from . import access, keys
 
+VERSION = "1"                             # the Mac version counts for itself: shown as "v1"
 HOME = Path.home() / "Library" / "Application Support" / "Dexterity"
 
 
@@ -15,10 +17,15 @@ def prepare(home=HOME):
     import fisch_macro as fm
     home.mkdir(parents=True, exist_ok=True)
     fm.IS_WIN = True                          # "the system parts are there": they are, see layer.py
+    fm.VERSION = VERSION
     fm.BASE_DIR = home
     fm.SETTINGS, fm.UI_FILE = home / "fischmacro_settings.json", home / "fischmacro_ui.json"
     fm.DEBUG_DIR, fm.CUSTOM_DIR = home / "fisch_debug" / "v6", home / "theme_images"
     return fm
+
+
+def show_folder(path):
+    subprocess.Popen(["open", str(path)])
 
 
 def make_app(fm):
@@ -44,6 +51,28 @@ def make_app(fm):
                 return
             super().start()
 
+        def run_setup_check(self):
+            """The normal check, and a folder with details that a tester can send."""
+            super().run_setup_check()
+            if getattr(self, "_looking", False):
+                return
+            self._looking = True
+            self.log("Writing a report, this takes some seconds...")
+
+            def work():
+                from . import check, layer
+                out, lines = fm.BASE_DIR / "Dexterity_check", []
+                try:
+                    check.look(lines.append, layer.install(), out)
+                    (out / "report.txt").write_text("\n".join(lines), encoding="utf-8")
+                    said = "Report saved. Its pictures show your game and Roblox name: look at them before you send them."
+                    show_folder(out)
+                except Exception as e:
+                    said = f"Report failed: {e}"
+                self._looking = False
+                self.root.after(0, lambda: self.log(said))
+            threading.Thread(target=work, daemon=True).start()
+
         def _key_pressed(self, e):
             super()._key_pressed(SimpleNamespace(keycode=keys.from_tk(e.keysym) or -1))
 
@@ -66,7 +95,7 @@ def make_app(fm):
         def open_debug(self):
             try:
                 fm.DEBUG_DIR.mkdir(parents=True, exist_ok=True)
-                subprocess.Popen(["open", str(fm.DEBUG_DIR)])
+                show_folder(fm.DEBUG_DIR)
             except Exception as e:
                 self.log(f"Could not open folder: {e}")
     return MacApp
