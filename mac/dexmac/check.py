@@ -56,12 +56,15 @@ def pictures(say, W, out):
         say(f"first picture after {time.perf_counter() - t:.2f} s, size {img.shape[1]}x{img.shape[0]} (should be {w}x{h})")
         save(sct, "game.png")
         stream = next(iter(capture.POOL.streams.values()), None)
-        n0, n, t = stream.count if stream else 0, 0, time.perf_counter()
-        while time.perf_counter() - t < 3:
+        n0, busy, n, start = stream.count if stream else 0, 0.0, 0, time.perf_counter()
+        while time.perf_counter() - start < 3:
+            t = time.perf_counter()
             sct.grab(box)
+            busy += time.perf_counter() - t
             n += 1
-        dt = time.perf_counter() - t
-        say(f"{n / dt:.0f} grabs a second" + (f", {(stream.count - n0) / dt:.0f} new pictures a second" if stream else ""))
+            time.sleep(0.02)                          # leave room for the window and the game
+        dt = time.perf_counter() - start
+        say(f"{busy / n * 1000:.1f} ms for a grab" + (f", {(stream.count - n0) / dt:.0f} new pictures a second" if stream else ""))
     if capture.backend() == "sck":
         import Quartz
         with capture.Grabber(pool=capture.Pool(Quartz.kCGColorSpaceSRGB)) as sct:

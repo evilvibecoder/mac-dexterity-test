@@ -121,6 +121,9 @@ if __name__ == "__main__":
         import tempfile
         from types import SimpleNamespace as NS
         from dexmac import app, keys
+        MAC.window()                              # Roblox is open and in front
+        MAC.front = 500
+        app.show_folder = lambda path: None
         fm = app.prepare(Path(tempfile.mkdtemp(prefix="dexmac_")))
 
         class Tested(app.make_app(fm)):
