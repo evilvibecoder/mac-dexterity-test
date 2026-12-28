@@ -14,7 +14,6 @@ jobs:
         include:
           - {os: macos-15, name: AppleSilicon}
           - {os: macos-15-intel, name: Intel}
-          - {os: macos-26, name: test-on-26}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:

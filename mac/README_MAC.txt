@@ -1,39 +1,41 @@
 Dexterity for Mac v1  -  first test version
 ===========================================
 
-This has NOT run on a real Mac yet. You are the first one to try it, so expect things to go wrong.
-You need macOS 12.3 or newer (13 or newer is better), the Roblox app, and about 15 minutes.
+The app starts on real Macs, and its mouse, keys, screen pictures and text reading were tried there.
+It has NOT fished in Roblox on a Mac yet: you are the first one to try that. Expect problems.
+
+You need macOS 14 or newer and the Roblox app. Nothing else: Python and the rest are inside.
 
 
 1. Install
-  - Install Python 3.13 from https://www.python.org/downloads/macos/
-    (the "macOS 64-bit universal2 installer").
-  - Unzip the Dexterity folder, for example into Documents. Keep everything in it together.
+  - Apple menu > About This Mac. "Chip: Apple ..." = take the AppleSilicon zip.
+    "Processor: Intel ..." = take the Intel zip.
+  - Open the zip and drag Dexterity into your Applications folder. Do this before you open it.
+  - Open it. macOS says that it can't check it, because the app isn't signed by Apple. Click Done.
+  - Only if you got it from elderclock's page: System Settings > Privacy & Security, scroll down
+    to the line about Dexterity, click Open Anyway.
 
 
-2. Run the check first (it doesn't fish, click or type)
-  - Open Fisch in Roblox. Use a normal window, not full screen, as big as you like.
-  - Open Terminal (Cmd+Space, type Terminal, press Return).
-  - Type  bash  and a space, drag the file  mac/Check_Mac.sh  into the window, press Return.
-    The first time it installs what it needs into mac/.venv. That takes a few minutes.
-  - macOS asks for two permissions. Allow both for Terminal in
+2. Two permissions
+  - Dexterity asks for them when it opens. Turn both on for Dexterity in
     System Settings > Privacy & Security:
         Screen Recording   so it can see the game
         Accessibility      so it can click and press keys
-  - Quit Terminal completely (Cmd+Q), open it again and run the check once more.
-  - Follow the questions. The results are in the folder  mac/Dexterity_check.
-
-  Did the check say that F7 was NOT seen? Allow Terminal under "Input Monitoring" too and try again.
-  Don't go on before F7 works: it is the key that stops everything.
-  On a MacBook hold fn while you press F6 or F7.
+  - Close Dexterity (Cmd+Q) and open it again.
 
 
-3. Try Dexterity
-  - Same way as the check, with the file  mac/Start_Dexterity.sh
-  - Setup page > Run setup check. Everything should be green.
+3. Run the check first (it doesn't fish, click or type)
+  - Open Fisch in Roblox. Use a normal window, not full screen, next to Dexterity.
+  - Dexterity > Setup page > Run setup check. Everything about permissions should be green.
+  - After some seconds a folder opens with a report and pictures for step 5.
+
+
+4. Try it
   - Stand at the water with a cheap rod in slot 1, turn Auto-equip off, pick "Auto / any rod".
-  - Press F6. Watch it, and stop it with F7 after a few fish.
-  If F7 ever doesn't stop it: press Cmd+Tab to go to Dexterity and press Cmd+Q.
+  - Test the stop key first: press F6, click into Roblox, press F7 right away. It must stop.
+    On a MacBook hold fn while you press F6 or F7.
+    If F7 does nothing: Cmd+Tab to Dexterity, Cmd+Q. Then turn on Dexterity under "Input Monitoring"
+    in Privacy & Security and test again. Don't fish before F7 works.
 
   Try these in this order and write down what happens:
     a. Does it cast?
@@ -46,36 +48,34 @@ You need macOS 12.3 or newer (13 or newer is better), the Roblox app, and about 
   Leave Auto Appraise alone: every roll costs C$, and it is not tested on a Mac at all.
 
 
-4. What to send back
+5. What to send back
   - Mac model, macOS version, and your notes for a to g.
-  - From mac/Dexterity_check: report.txt, game.png, game_srgb.png, text_read.txt
+  - From the folder that the setup check opened: report.txt, game.png, game_srgb.png, text_read.txt
+    (it is Library/Application Support/Dexterity/Dexterity_check in your home folder).
   - If something looked wrong: a screenshot of Dexterity with its log.
   Look at the pictures and text_read.txt first: they show your Roblox name and chat.
   Never send fischmacro_ui.json, it can hold your webhook address.
 
 
-5. When you are done
-  - Turn Screen Recording, Accessibility (and Input Monitoring) off again for Terminal: otherwise
-    everything that you ever start in Terminal may see your screen and control your Mac.
-  - To remove Dexterity, delete its folder and  Library/Application Support/Dexterity  in your home
-    folder (settings and debug pictures).
-
-
-Making a real app (optional, only on a Mac)
-  - Same way as the check, with the file  mac/Build_App.sh. You get mac/dist/Dexterity.app.
-  - It needs the two permissions for itself, and again after every new build.
-  - The app is not signed by Apple. Use it on the Mac that built it; don't pass it on.
+6. When you are done
+  - Move Dexterity to the Trash and remove it from Screen Recording, Accessibility and Input Monitoring.
+  - Your settings and debug pictures are in Library/Application Support/Dexterity in your home folder.
+  A new version of the app needs the permissions again: remove the old entry first, then allow the new one.
 
 
 Known differences from Windows
   - Letters look different: a Mac doesn't have the Windows fonts.
   - "Windows' own text reader" in the texts means Apple's text reader here.
   - Pause is F15 and Insert is Help on a Mac keyboard.
-  - If pictures of the screen don't work, start it like this in Terminal and tell us if that helps:
-        DEXTERITY_CAPTURE=mss bash (drag the file here)
 
 
 For whoever works on the code
+  - GitHub builds the app by itself after every push (github-build.yml is .github/workflows/mac.yml there).
+    push_test_repo.sh sends the last commit there.
+  - Without the app, on a Mac with Python 3.13 from python.org:  bash mac/Start_Dexterity.sh
+    bash mac/Check_Mac.sh is the check in Terminal, bash mac/Build_App.sh builds the app.
+    Started like that, the permissions belong to Terminal: turn them off again when you are done.
+  - DEXTERITY_CAPTURE=mss in front of the command uses the old way to take pictures.
   - The Windows files are used as they are. dexmac/layer.py runs autofisch/win32_utils.py on top of
     dexmac/user32.py, and swaps the text reader (dexmac/text.py) and the screen pictures
     (dexmac/capture.py). dexmac/app.py is the normal window with a few changes.

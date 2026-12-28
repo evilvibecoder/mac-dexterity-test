@@ -83,27 +83,32 @@ def main(out: Path) -> int:
 
     window = []
 
+    def run(sec, until=lambda: False):
+        """Runs the window as the real program does (other threads may only talk to a running mainloop)."""
+        root, end, going = window[0].root, time.time() + sec, [None]
+
+        def look():
+            if time.time() > end or until():
+                root.quit()
+            going[0] = root.after(20, look)
+        look()
+        while time.time() < end and not until():
+            root.mainloop()
+        root.after_cancel(going[0])
+
     def opened():
         window.append(app.make_app(fm)())
         a = window[0]
-        end = time.time() + 4
-        while time.time() < end:
-            a.root.update()
-            time.sleep(0.01)
+        run(4)
         for page in ("Setup", "Tuning", "Keybinds", "Home"):
             a.show(page)
-            a.root.update()
+            run(0.2)
         a.run_setup_check()
-        end = time.time() + 8
-        while time.time() < end and a._looking:
-            a.root.update()
-            time.sleep(0.01)
-        for _ in range(30):
-            a.root.update()
-            time.sleep(0.01)
-        assert "Report saved" in "".join(a.log_lines), a.log_lines[-3:]
+        saved = lambda: "Report saved" in "".join(a.log_lines)
+        run(12, saved)
+        assert saved(), a.log_lines[-3:]
         a.hud.deiconify()
-        a.root.update()
+        run(0.3)
         a.hud.withdraw()
         return a.log_lines[-4:]
     step(MUST, "app window", opened)
@@ -113,22 +118,25 @@ def main(out: Path) -> int:
         import mss
         import numpy as np
         import tkinter as tk
+        from PIL import Image
         top = tk.Toplevel(window[0].root, bg="#00ff00")
         top.overrideredirect(True)
         top.geometry("300x200+350+250")
         top.attributes("-topmost", True)
+        window[0].root.attributes("-topmost", False)
+        top.lift()
         said = []
         with mss.mss() as sct:
             for colour, main in (("#00ff00", 1), ("#ff0000", 2), ("#0000ff", 0)):
                 top.configure(bg=colour)
-                end = time.time() + 0.6
-                while time.time() < end:
-                    top.update()
-                    time.sleep(0.01)
+                run(0.6)
+                x, y, w, h = mac.displays()[0]
+                whole = np.asarray(sct.grab({"left": x, "top": y, "width": w, "height": h}))
+                Image.fromarray(whole[:, :, 2::-1]).save(out / f"places{main}.png")
                 img = np.asarray(sct.grab({"left": 300, "top": 200, "width": 400, "height": 300}))[:, :, :3].astype(int)
                 on = (img.argmax(axis=2) == main) & (img.max(axis=2) - np.median(img, axis=2) > 100)
                 ys, xs = np.flatnonzero(on.mean(axis=1) > .5), np.flatnonzero(on.mean(axis=0) > .4)
-                said.append((colour, tuple(img[150, 200, ::-1]), xs[[0, -1]].tolist() if len(xs) else None,
+                said.append((colour, img[150, 200, ::-1].tolist(), xs[[0, -1]].tolist() if len(xs) else None,
                              ys[[0, -1]].tolist() if len(ys) else None))
         top.destroy()
         for _, _, xs, ys in said:
@@ -147,11 +155,7 @@ def main(out: Path) -> int:
         top.bind("<KeyPress>", lambda e: got.append(("key", e.keysym)))
         top.bind("<MouseWheel>", lambda e: got.append(("wheel", e.delta)))
 
-        def wait(sec):
-            end = time.time() + sec
-            while time.time() < end:
-                top.update()
-                time.sleep(0.01)
+        wait = run
         wait(1)
         access.bring_forward(__import__("os").getpid())
         top.focus_force()
