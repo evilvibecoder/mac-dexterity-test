@@ -12,7 +12,7 @@ datas = [(str(ROOT / 'LICENSE-autofisch.txt'), '.'), (str(ROOT / 'LICENSE.txt'),
 ctk_datas, binaries, hidden = collect_all('customtkinter')
 ours = ['autofisch.' + f.stem for f in (ROOT / 'autofisch').glob('*.py') if f.stem != '__init__']
 ours += ['dexmac.' + f.stem for f in (HERE / 'dexmac').glob('*.py') if f.stem != '__init__']
-apple = ['objc', 'AppKit', 'Foundation', 'Quartz', 'ApplicationServices', 'CoreMedia', 'ScreenCaptureKit', 'Vision']
+apple = ['objc', 'AppKit', 'Foundation', 'Quartz', 'ApplicationServices', 'ScreenCaptureKit', 'Vision']
 
 a = Analysis(
     [str(HERE / 'dexterity_mac.py')],

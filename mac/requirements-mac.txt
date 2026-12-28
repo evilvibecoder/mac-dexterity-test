@@ -6,6 +6,5 @@ pyobjc-core>=11
 pyobjc-framework-Cocoa>=11
 pyobjc-framework-Quartz>=11
 pyobjc-framework-ApplicationServices>=11
-pyobjc-framework-CoreMedia>=11
 pyobjc-framework-ScreenCaptureKit>=11
 pyobjc-framework-Vision>=11

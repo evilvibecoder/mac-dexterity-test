@@ -39,6 +39,25 @@ def _output_class():
     return _Output
 
 
+_core_media = None
+
+
+def _image(sample):
+    """The picture inside a sample, or None. Asks CoreMedia directly: its Python package doesn't load on
+    Intel Macs (it can't find libswiftCoreMedia)."""
+    global _core_media
+    import ctypes
+    import objc
+    if _core_media is None:
+        lib = ctypes.CDLL("/System/Library/Frameworks/CoreMedia.framework/CoreMedia")
+        lib.CMSampleBufferGetImageBuffer.argtypes = [ctypes.c_void_p]
+        lib.CMSampleBufferGetImageBuffer.restype = ctypes.c_void_p
+        _core_media = lib
+    at = getattr(sample, "pointerAsInteger", None) or objc.pyobjc_id(sample)
+    image = _core_media.CMSampleBufferGetImageBuffer(at)
+    return objc.objc_object(c_void_p=image) if image else None
+
+
 def _ask(start, seconds, what):
     """Calls start(handler) and waits for the handler's answer."""
     done, got = threading.Event(), []
@@ -65,7 +84,6 @@ class Stream:
 
     @pooled
     def start(self):
-        import CoreMedia
         import ScreenCaptureKit as S
         content, err = _ask(S.SCShareableContent.getShareableContentWithCompletionHandler_, FIRST, "screens")
         if content is None:
@@ -78,7 +96,7 @@ class Stream:
         cfg.setHeight_(int(display.height()))
         cfg.setPixelFormat_(BGRA)
         cfg.setShowsCursor_(False)
-        cfg.setMinimumFrameInterval_(CoreMedia.CMTimeMake(1, FPS))
+        cfg.setMinimumFrameInterval_((1, FPS, 1, 0))            # a CMTime: 1/FPS seconds, valid
         if self.colour:
             cfg.setColorSpaceName_(self.colour)
         flt = S.SCContentFilter.alloc().initWithDisplay_excludingWindows_(display, [])
@@ -94,9 +112,8 @@ class Stream:
             raise OSError(f"Screen capture failed: {err}")
 
     def got(self, sample):
-        import CoreMedia
         import Quartz
-        buf = CoreMedia.CMSampleBufferGetImageBuffer(sample)
+        buf = _image(sample)
         if buf is None:                       # nothing on the screen changed
             return
         if Quartz.CVPixelBufferLockBaseAddress(buf, 1) != 0:              # 1 = only reading

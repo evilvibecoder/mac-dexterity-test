@@ -301,10 +301,7 @@ def _others():
     front = NS(frontmostApplication=lambda: NS(processIdentifier=lambda: MAC.front) if MAC.front else None)
     app.NSWorkspace = NS(sharedWorkspace=lambda: front)
     app.NSApplication = NS(sharedApplication=lambda: NS(windows=lambda: []))
-    cm = types.ModuleType("CoreMedia")
-    cm.CMTimeMake = lambda a, b: (a, b)
-    cm.CMSampleBufferGetImageBuffer = lambda s: s
-    return {"objc": objc, "Foundation": f, "AppKit": app, "CoreMedia": cm}
+    return {"objc": objc, "Foundation": f, "AppKit": app}
 
 
 class _Lock:
@@ -341,7 +338,8 @@ def install():
         assert "user32" not in str(name).lower(), "the real user32 was asked for"
         return real(name, *a, **k)
     ctypes.WinDLL = refuse
-    from dexmac import layer
+    from dexmac import capture, layer
+    capture._image = lambda sample: sample
     W = layer.install()
     assert ctypes.WinDLL is refuse
     return W

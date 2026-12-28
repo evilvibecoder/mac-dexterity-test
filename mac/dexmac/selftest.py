@@ -56,9 +56,12 @@ def main(out: Path) -> int:
         ImageDraw.Draw(im).text((300, 500), "Giant Snook 23.3Kg", fill="white", font=ImageFont.load_default(26))
         t = time.perf_counter()
         got = screentext.read(np.asarray(im)[:, :, ::-1])
+        first, t = time.perf_counter() - t, time.perf_counter()
+        for _ in range(3):
+            screentext.read(np.asarray(im)[:, :, ::-1])
         assert len(got) == 1 and "Snook" in got[0].text, got
         assert abs(got[0].x - 300) < 12 and abs(got[0].y - 505) < 15, got
-        return got, f"{time.perf_counter() - t:.2f} s"
+        return got, f"first {first:.2f} s, then {(time.perf_counter() - t) / 3:.2f} s"
     step(MUST, "text reader", text)
 
     def pictures():
@@ -76,7 +79,7 @@ def main(out: Path) -> int:
         Image.fromarray(img[:, :, 2::-1]).save(out / "screen.png")
         assert img.shape[:2] == (h, w) and img[:, :, :3].std() > 1, (img.shape, img.std())
         return f"{w}x{h}, first after {first:.2f} s, {n / 2:.0f} grabs a second"
-    step(MAY, "pictures", pictures)
+    step(MUST, "pictures", pictures)
 
     window = []
 
@@ -95,11 +98,42 @@ def main(out: Path) -> int:
         while time.time() < end and a._looking:
             a.root.update()
             time.sleep(0.01)
+        for _ in range(30):
+            a.root.update()
+            time.sleep(0.01)
+        assert "Report saved" in "".join(a.log_lines), a.log_lines[-3:]
         a.hud.deiconify()
         a.root.update()
         a.hud.withdraw()
         return a.log_lines[-4:]
     step(MUST, "app window", opened)
+
+    def places():
+        """What is in the picture is where the mouse numbers say, and it is new."""
+        import mss
+        import numpy as np
+        import tkinter as tk
+        top = tk.Toplevel(window[0].root, bg="#00ff00")
+        top.overrideredirect(True)
+        top.geometry("300x200+350+250")
+        top.attributes("-topmost", True)
+        said = []
+        with mss.mss() as sct:
+            for colour, main in (("#00ff00", 1), ("#ff0000", 2), ("#0000ff", 0)):
+                top.configure(bg=colour)
+                end = time.time() + 0.6
+                while time.time() < end:
+                    top.update()
+                    time.sleep(0.01)
+                img = np.asarray(sct.grab({"left": 300, "top": 200, "width": 400, "height": 300}))[:, :, :3].astype(int)
+                on = (img.argmax(axis=2) == main) & (img.max(axis=2) - np.median(img, axis=2) > 100)
+                ys, xs = np.flatnonzero(on.mean(axis=1) > .5), np.flatnonzero(on.mean(axis=0) > .4)
+                said.append((colour, tuple(img[150, 200, ::-1]), xs[[0, -1]].tolist() if len(xs) else None,
+                             ys[[0, -1]].tolist() if len(ys) else None))
+        top.destroy()
+        for _, _, xs, ys in said:
+            assert xs and ys and abs(xs[0] - 50) < 3 and abs(xs[1] - 349) < 3 and abs(ys[0] - 50) < 3 and abs(ys[1] - 249) < 3, said
+        return said
 
     def real_input():
         """A window of our own must get what a player's mouse and keyboard would send."""
@@ -137,7 +171,8 @@ def main(out: Path) -> int:
         assert [k[1] for k in got if k[0] == "key"] == ["e", "2", "Return", "backslash", "BackSpace"], got
         return got
     if window:
-        step(MAY, "real mouse and keys", real_input)
+        step(MAY, "pictures are new and in place", places)
+        step(MUST, "real mouse and keys", real_input)
         step(MUST, "close", window[0].close)
     say(f"\n{'FAILED: ' + ', '.join(bad) if bad else 'ALL THAT MUST WORK WORKS'}")
     log.close()
